@@ -1,0 +1,19 @@
+{
+  "name": "balance-watch-ts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "JSONL address balance watcher for JSON-RPC endpoints",
+  "bin": {
+    "wwatch": "./src/cli.ts"
+  },
+  "scripts": {
+    "check": "node --experimental-strip-types --check src/rpc.ts && node --experimental-strip-types --check src/watch.ts && node --experimental-strip-types --check src/cli.ts",
+    "test": "node --test --experimental-strip-types"
+  },
+  "author": "asilechkomowudo",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}
