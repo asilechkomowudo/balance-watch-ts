@@ -39,6 +39,24 @@ async function startRpc(values: string[]): Promise<{ url: string; close: () => P
   };
 }
 
+async function startStatus(status: number): Promise<{ url: string; close: () => Promise<void> }> {
+  const server = createServer((_request, response) => {
+    response.writeHead(status, { 'content-type': 'application/json' });
+    response.end(JSON.stringify({ error: 'stub failure' }));
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const address = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${address.port}`,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
 async function collect(count: number, values: bigint[]): Promise<WatchEvent[]> {
   let index = 0;
   const readBalance = async () => values[index++];
@@ -81,6 +99,16 @@ describe('createBalanceReader', () => {
       const readBalance = createBalanceReader(stub.url);
       assert.equal(await readBalance(ADDRESS), 16n);
       assert.equal(await readBalance(ADDRESS), 42n);
+    } finally {
+      await stub.close();
+    }
+  });
+
+  it('surfaces HTTP failures', async () => {
+    const stub = await startStatus(503);
+    try {
+      const readBalance = createBalanceReader(stub.url);
+      await assert.rejects(() => readBalance(ADDRESS), /rpc http 503/);
     } finally {
       await stub.close();
     }
